@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, Cambria, serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-parchment: #EEE3D5;
+  --color-parchment-light: #FAF4EC;
+  --color-parchment-deep: #E2D1BE;
+
+  --color-mud-ink: #26170F;
+  --color-mud-950: #291810;
+  --color-mud-900: #3B2317;
+  --color-mud-800: #503222;
+  --color-mud-700: #694632;
+  --color-mud-600: #825D46;
+  --color-mud-400: #B0907A;
+  --color-mud-300: #CCB4A0;
+  --color-mud-200: #E0CEBE;
+
+  --color-lavender-50: #F4EEFA;
+  --color-lavender-100: #E8DDF5;
+  --color-lavender-200: #D3BFEB;
+  --color-lavender-300: #B99CDC;
+  --color-lavender-400: #9D7BC7;
+  --color-lavender-500: #825EAE;
+  --color-lavender-600: #684692;
+  --color-lavender-700: #513474;
+}
+
+@layer base {
+  html {
+    background-color: #EEE3D5;
+    color: #26170F;
+    font-family: var(--font-serif);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #EEE3D5;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(157, 123, 199, 0.12), transparent 58%),
+      radial-gradient(ellipse at 50% 100%, rgba(80, 50, 34, 0.12), transparent 62%),
+      radial-gradient(rgba(59, 35, 23, 0.055) 1px, transparent 0),
+      radial-gradient(rgba(130, 94, 174, 0.045) 1px, transparent 0);
+    background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+    background-position: 0 0, 0 0, 0 0, 12px 12px;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Heirloom double-ruled manuscript folio plate */
+.folio-frame {
+  background-color: #FAF4EC;
+  border: 1px solid #C6AB95;
+  box-shadow:
+    0 0 0 4px #FAF4EC inset,
+    0 0 0 5px rgba(176, 144, 122, 0.42) inset,
+    0 18px 40px -28px rgba(38, 23, 15, 0.45),
+    0 2px 8px -4px rgba(104, 70, 146, 0.12);
+}
+
+/* Soft recessed parchment writing well */
+.parchment-well {
+  background-color: #F3E9DC;
+  border: 1px solid #D3BFA9;
+  box-shadow: 0 2px 6px rgba(59, 35, 23, 0.05) inset;
+}
+
+/* Vintage mud-brown surface with subtle South Indian Pulli Kolam chalk lattice */
+.kolam-mud-surface {
+  background-color: #382115;
+  background-image:
+    radial-gradient(ellipse at 50% 25%, rgba(185, 156, 220, 0.14), transparent 62%),
+    radial-gradient(ellipse at 50% 100%, rgba(20, 10, 6, 0.55), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none'%3E%3Cpath d='M48 12 C58 12 58 32 48 32 C38 32 38 12 48 12 Z' stroke='%23E8DDF5' stroke-opacity='0.11' stroke-width='1'/%3E%3Cpath d='M48 64 C58 64 58 84 48 84 C38 84 38 64 48 64 Z' stroke='%23E8DDF5' stroke-opacity='0.11' stroke-width='1'/%3E%3Cpath d='M12 48 C12 38 32 38 32 48 C32 58 12 58 12 48 Z' stroke='%23E8DDF5' stroke-opacity='0.11' stroke-width='1'/%3E%3Cpath d='M64 48 C64 38 84 38 84 48 C84 58 64 58 64 48 Z' stroke='%23E8DDF5' stroke-opacity='0.11' stroke-width='1'/%3E%3Cpath d='M48 32 L64 48 L48 64 L32 48 Z' stroke='%23CCB4A0' stroke-opacity='0.1' stroke-width='1'/%3E%3Ccircle cx='48' cy='48' r='1.7' fill='%23E8DDF5' fill-opacity='0.16'/%3E%3Ccircle cx='48' cy='22' r='1.2' fill='%23E8DDF5' fill-opacity='0.13'/%3E%3Ccircle cx='48' cy='74' r='1.2' fill='%23E8DDF5' fill-opacity='0.13'/%3E%3Ccircle cx='22' cy='48' r='1.2' fill='%23E8DDF5' fill-opacity='0.13'/%3E%3Ccircle cx='74' cy='48' r='1.2' fill='%23E8DDF5' fill-opacity='0.13'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 96px 96px;
+}
+
+/* Subtle architectural Kolam lace border strip */
+.kolam-lace-border {
+  height: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10' fill='none'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5' stroke='%23B99CDC' stroke-opacity='0.42' stroke-width='1'/%3E%3Cpath d='M0 5 Q10 10 20 5 T40 5' stroke='%23CCB4A0' stroke-opacity='0.35' stroke-width='0.9'/%3E%3Ccircle cx='10' cy='5' r='1.1' fill='%23B99CDC' fill-opacity='0.5'/%3E%3Ccircle cx='30' cy='5' r='1.1' fill='%23CCB4A0' fill-opacity='0.5'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+.vintage-dropcap::first-letter {
+  font-family: var(--font-display);
+  font-size: 2.65rem;
+  line-height: 0.86;
+  float: left;
+  padding-right: 0.45rem;
+  padding-top: 0.15rem;
+  font-weight: 600;
+  color: #684692;
+}

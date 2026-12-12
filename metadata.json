@@ -1,0 +1,6 @@
+{
+  "name": "Dravya AI",
+  "description": "Vintage Indian spice botanical classifier and AI apothecary powered by a 7-spice MobileNetV2 taxonomy and Gemini vision intelligence.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
