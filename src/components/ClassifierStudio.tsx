@@ -11,11 +11,22 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   SPICE_CATALOG,
   type SpiceClassKey,
 } from '../data/spices';
+import {
+  classifySpiceLocally,
+  preloadLocalClassifier,
+} from '../utils/localSpiceClassifier';
+import {
+  isVoiceSupported,
+  speakSpiceIdentification,
+  stopSpiceVoice,
+} from '../utils/spiceVoice';
 import { KolamCorner, KolamMedallion } from './KolamOrnament';
 
 export interface ClassificationResult {
@@ -50,6 +61,7 @@ interface ScanHistoryEntry {
 }
 
 const HISTORY_STORAGE_KEY = 'dravya_ai_scan_ledger_v1';
+const VOICE_MUTE_STORAGE_KEY = 'dravya_ai_voice_muted_v1';
 
 interface ClassifierStudioProps {
   onConsultAI: (spiceKey: SpiceClassKey) => void;
@@ -99,17 +111,50 @@ export function ClassifierStudio({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<ClassificationResult | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isMuted, setIsMuted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(VOICE_MUTE_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const [history, setHistory] = useState<ScanHistoryEntry[]>(() => {
     try {
       const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 24) : [];
     } catch {
       return [];
     }
   });
+
+  const voiceAvailable = isVoiceSupported();
+
+  const handleToggleMute = useCallback(() => {
+    setIsMuted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(VOICE_MUTE_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      if (next) {
+        stopSpiceVoice();
+        setIsSpeaking(false);
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    preloadLocalClassifier();
+    return () => {
+      stopSpiceVoice();
+    };
+  }, []);
 
   useEffect(() => {
     if (uploadTriggerCount > 0) {
@@ -211,7 +256,7 @@ export function ClassifierStudio({
   }, [stopCamera]);
 
   const handleClassify = useCallback(async () => {
-    if (!imageBase64 || !previewUrl) {
+    if (!previewUrl) {
       setErrorMsg('Upload or capture a spice photo before running identification.');
       return;
     }
@@ -220,21 +265,19 @@ export function ClassifierStudio({
     setErrorMsg(null);
 
     try {
-      const response = await fetch('/api/classify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          imageBase64,
-          mimeType,
-        }),
-      });
-
-      const payload = (await response.json()) as ClassificationResult & { error?: string };
-      if (!response.ok) {
-        throw new Error(payload.error || 'Classification request failed.');
-      }
-
+      const payload = await classifySpiceLocally(previewUrl);
       setResult(payload);
+
+      if (!isMuted && voiceAvailable) {
+        speakSpiceIdentification(
+          {
+            displayName: payload.displayName,
+            origin: payload.spiceInfo?.Origin ?? null,
+            isRecognized: payload.isRecognizedSpice,
+          },
+          setIsSpeaking
+        );
+      }
 
       const thumb = await createThumbnail(previewUrl);
       const entry: ScanHistoryEntry = {
@@ -246,16 +289,18 @@ export function ClassifierStudio({
         thumbnail: thumb,
         result: payload,
       };
-      persistHistory([entry, ...history].slice(0, 6));
+      persistHistory([entry, ...history].slice(0, 24));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to classify specimen.');
     } finally {
       setIsAnalyzing(false);
     }
-  }, [history, imageBase64, mimeType, persistHistory, previewUrl]);
+  }, [history, isMuted, persistHistory, previewUrl, voiceAvailable]);
 
   const handleReset = () => {
     stopCamera();
+    stopSpiceVoice();
+    setIsSpeaking(false);
     setPreviewUrl(null);
     setImageBase64(null);
     setFileName('');
@@ -282,9 +327,33 @@ export function ClassifierStudio({
             Identify Your Spice
           </h2>
         </div>
-        <p className="text-sm italic text-mud-700 max-w-md leading-relaxed">
-          Mount a kitchen photograph or capture a live specimen to inspect botanical cues, provenance, and culinary character.
-        </p>
+
+        <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+          {voiceAvailable && (
+            <button
+              type="button"
+              onClick={handleToggleMute}
+              aria-pressed={isMuted}
+              className={`inline-flex items-center gap-2 px-4 py-2 border text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isMuted
+                  ? 'bg-parchment border-mud-300 text-mud-600 hover:border-mud-500'
+                  : 'bg-lavender-50 border-lavender-400 text-lavender-700 hover:bg-lavender-100'
+              }`}
+            >
+              {isMuted ? (
+                <>
+                  <VolumeX className="w-3.5 h-3.5" />
+                  Voice Muted
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5" />
+                  {isSpeaking ? 'Speaking...' : 'Voice Assistant On'}
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Main 2-Column Examination Desk */}
@@ -419,7 +488,7 @@ export function ClassifierStudio({
           <div className="space-y-2.5 pt-1">
             <button
               type="button"
-              disabled={!imageBase64 || isAnalyzing}
+              disabled={!previewUrl || isAnalyzing}
               onClick={handleClassify}
               className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 bg-lavender-600 hover:bg-lavender-700 disabled:bg-mud-300 disabled:text-mud-600 text-parchment-light text-sm font-medium tracking-wide transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-sm"
             >
@@ -625,6 +694,39 @@ export function ClassifierStudio({
                   >
                     Compose Masala Blend
                   </button>
+                  {voiceAvailable && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isSpeaking) {
+                          stopSpiceVoice();
+                          setIsSpeaking(false);
+                        } else {
+                          speakSpiceIdentification(
+                            {
+                              displayName: result.displayName,
+                              origin: result.spiceInfo?.Origin ?? null,
+                              isRecognized: result.isRecognizedSpice,
+                            },
+                            setIsSpeaking
+                          );
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-lavender-300 bg-lavender-50 hover:bg-lavender-100 text-lavender-700 text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {isSpeaking ? (
+                        <>
+                          <VolumeX className="w-3.5 h-3.5" />
+                          Stop Voice
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-3.5 h-3.5" />
+                          Hear Name &amp; Origin
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               )}
             </motion.div>

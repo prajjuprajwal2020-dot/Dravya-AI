@@ -294,13 +294,14 @@ app.post('/api/ask', async (req: Request, res: Response) => {
       activeSpice?: unknown;
     };
 
-    if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 20) {
-      res.status(400).json({ error: 'Please send between 1 and 20 conversation messages.' });
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      res.status(400).json({ error: 'Please send at least one message.' });
       return;
     }
 
+    const recentMessages = body.messages.slice(-24);
     const sanitizedMessages: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
-    for (const entry of body.messages) {
+    for (const entry of recentMessages) {
       if (
         !entry ||
         typeof entry !== 'object' ||
